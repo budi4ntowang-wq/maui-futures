@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile?>
+<ResourceDictionary 
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <!-- Primary Colors -->
+    <Color x:Key="Primary">#667eea</Color>
+    <Color x:Key="PrimaryDark">#764ba2</Color>
+    <Color x:Key="PrimaryDarkText">#242424</Color>
+    <Color x:Key="Secondary">#DFD8F7</Color>
+    <Color x:Key="SecondaryDarkText">#9880e5</Color>
+    <Color x:Key="Tertiary">#2B0B98</Color>
+
+    <!-- Semantic Colors -->
+    <Color x:Key="Success">#00d084</Color>
+    <Color x:Key="Warning">#f1c40f</Color>
+    <Color x:Key="Danger">#ff4757</Color>
+    <Color x:Key="Info">#3498db</Color>
+
+    <!-- Neutral Colors -->
+    <Color x:Key="White">White</Color>
+    <Color x:Key="Black">Black</Color>
+    <Color x:Key="Gray100">#E1E1E1</Color>
+    <Color x:Key="Gray200">#C8C8C8</Color>
+    <Color x:Key="Gray300">#ACACAC</Color>
+    <Color x:Key="Gray400">#919191</Color>
+    <Color x:Key="Gray500">#6E6E6E</Color>
+    <Color x:Key="Gray600">#404040</Color>
+    <Color x:Key="Gray900">#212121</Color>
+    <Color x:Key="Gray950">#141414</Color>
+
+    <!-- Dark Theme Colors -->
+    <Color x:Key="DarkBackground">#1a1a2e</Color>
+    <Color x:Key="DarkSurface">#16213e</Color>
+    <Color x:Key="DarkCard">rgba(255, 255, 255, 0.05)</Color>
+
+    <!-- Trading Colors -->
+    <Color x:Key="PriceUp">#00d084</Color>
+    <Color x:Key="PriceDown">#ff4757</Color>
+    <Color x:Key="ChartLine">#667eea</Color>
+    <Color x:Key="ChartGradientStart">#667eea</Color>
+    <Color x:Key="ChartGradientEnd">#764ba2</Color>
+
+</ResourceDictionary>
