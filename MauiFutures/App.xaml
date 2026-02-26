@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:MauiFutures"
+             x:Class="MauiFutures.App">
+    <Application.Resources>
+        <ResourceDictionary>
+            <Color x:Key="PageBackgroundColor">#1a1a2e</Color>
+            <Color x:Key="PrimaryColor">#0f4c75</Color>
+            <Color x:Key="SecondaryColor">#3282b8</Color>
+            <Color x:Key="AccentColor">#bbe1fa</Color>
+            <Color x:Key="TextColor">#ffffff</Color>
+            
+            <Style TargetType="Page" ApplyToDerivedTypes="True">
+                <Setter Property="BackgroundColor" Value="{StaticResource PageBackgroundColor}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

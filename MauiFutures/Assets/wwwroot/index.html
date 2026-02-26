@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>MauiFutures - Trading Terminal</title>
+    
+    <!-- Quasar UMD CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/quasar@2.14.0/dist/quasar.prod.css" rel="stylesheet" type="text/css">
+    
+    <!-- Font Awesome for icons -->
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet" type="text/css">
+    
+    <!-- Google Fonts - Roboto -->
+    <link href="https://fonts.googleapis.com/css?family=Roboto:100,300,400,500,700,900|Material+Icons" rel="stylesheet" type="text/css">
+    
+    <style>
+        :root {
+            --primary-color: #0f4c75;
+            --secondary-color: #3282b8;
+            --accent-color: #bbe1fa;
+            --background-dark: #1a1a2e;
+            --background-card: #16213e;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --success-color: #00c853;
+            --danger-color: #ff1744;
+            --warning-color: #ffc107;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--background-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        #app {
+            min-height: 100vh;
+        }
+        
+        .trading-container {
+            padding: 16px;
+            max-width: 100%;
+        }
+        
+        .price-up {
+            color: var(--success-color);
+        }
+        
+        .price-down {
+            color: var(--danger-color);
+        }
+        
+        .card-dark {
+            background-color: var(--background-card);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .chart-container {
+            height: 300px;
+            background-color: var(--background-card);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .indicator-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .indicator-bullish {
+            background-color: rgba(0, 200, 83, 0.2);
+            color: var(--success-color);
+        }
+        
+        .indicator-bearish {
+            background-color: rgba(255, 23, 68, 0.2);
+            color: var(--danger-color);
+        }
+        
+        .indicator-neutral {
+            background-color: rgba(255, 193, 7, 0.2);
+            color: var(--warning-color);
+        }
+        
+        .order-book {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        
+        .order-book-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 16px;
+            background-color: var(--background-card);
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        .status-connected {
+            background-color: var(--success-color);
+        }
+        
+        .status-disconnected {
+            background-color: var(--danger-color);
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <q-layout view="hHh lpR fFf">
+            <q-page-container>
+                <q-page class="trading-container">
+                    <!-- Status Bar -->
+                    <div class="status-bar">
+                        <div class="connection-status">
+                            <span class="status-dot" :class="isConnected ? 'status-connected' : 'status-disconnected'"></span>
+                            <span>{{ isConnected ? 'Connected' : 'Disconnected' }}</span>
+                        </div>
+                        <div>
+                            <q-badge :color="selectedSymbol ? 'primary' : 'grey'">
+                                {{ selectedSymbol || 'No Symbol' }}
+                            </q-badge>
+                        </div>
+                    </div>
+                    
+                    <!-- Symbol Selection -->
+                    <div class="card-dark">
+                        <q-select
+                            v-model="selectedSymbol"
+                            :options="symbolOptions"
+                            label="Select Symbol"
+                            dark
+                            dense
+                            outlined
+                            @update:model-value="onSymbolChange"
+                        >
+                            <template v-slot:prepend>
+                                <q-icon name="show_chart" color="primary" />
+                            </template>
+                        </q-select>
+                    </div>
+                    
+                    <!-- Price Display -->
+                    <div class="card-dark" v-if="currentPrice">
+                        <div class="text-h4" :class="priceDirection">
+                            {{ formatPrice(currentPrice) }}
+                        </div>
+                        <div class="text-caption text-grey">
+                            {{ selectedSymbol }} / USDT
+                        </div>
+                        <div class="q-mt-sm">
+                            <span class="indicator-badge" :class="signalClass">
+                                {{ signal?.signalType || 'WAIT' }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <!-- Technical Indicators -->
+                    <div class="card-dark" v-if="signal">
+                        <div class="text-subtitle1 q-mb-sm">Technical Indicators</div>
+                        <div class="row q-gutter-sm">
+                            <div class="col-6">
+                                <q-card dark flat bordered>
+                                    <q-card-section>
+                                        <div class="text-caption">RSI (14)</div>
+                                        <div class="text-h6" :class="signal.rsi < 30 ? 'price-up' : signal.rsi > 70 ? 'price-down' : ''">
+                                            {{ signal.rsi?.toFixed(2) || '-' }}
+                                        </div>
+                                    </q-card-section>
+                                </q-card>
+                            </div>
+                            <div class="col-6">
+                                <q-card dark flat bordered>
+                                    <q-card-section>
+                                        <div class="text-caption">Trend</div>
+                                        <div class="text-h6" :class="signal.trend === 'BULLISH' ? 'price-up' : signal.trend === 'BEARISH' ? 'price-down' : ''">
+                                            {{ signal.trend || 'NEUTRAL' }}
+                                        </div>
+                                    </q-card-section>
+                                </q-card>
+                            </div>
+                        </div>
+                        <div class="row q-gutter-sm q-mt-sm">
+                            <div class="col-4">
+                                <div class="text-caption">SMA 20</div>
+                                <div class="text-body2">{{ formatPrice(signal.sma20) }}</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-caption">SMA 50</div>
+                                <div class="text-body2">{{ formatPrice(signal.sma50) }}</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-caption">ATR</div>
+                                <div class="text-body2">{{ signal.atr?.toFixed(4) || '-' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Trading Signal -->
+                    <div class="card-dark" v-if="signal && signal.signalType !== 'HOLD'">
+                        <div class="text-subtitle1 q-mb-sm">Trading Signal</div>
+                        <q-markup-table dark flat dense>
+                            <tbody>
+                                <tr>
+                                    <td>Entry</td>
+                                    <td class="text-right">{{ formatPrice(signal.entryPrice) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Stop Loss</td>
+                                    <td class="text-right text-red">{{ formatPrice(signal.stopLoss) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Take Profit 1</td>
+                                    <td class="text-right text-green">{{ formatPrice(signal.takeProfit1) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Take Profit 2</td>
+                                    <td class="text-right text-green">{{ formatPrice(signal.takeProfit2) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Take Profit 3</td>
+                                    <td class="text-right text-green">{{ formatPrice(signal.takeProfit3) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Strength</td>
+                                    <td class="text-right">{{ signal.strength?.toFixed(0) || 0 }}%</td>
+                                </tr>
+                            </tbody>
+                        </q-markup-table>
+                        <div class="q-mt-sm text-caption text-grey">
+                            {{ signal.reason }}
+                        </div>
+                    </div>
+                    
+                    <!-- Positions -->
+                    <div class="card-dark" v-if="positions.length > 0">
+                        <div class="text-subtitle1 q-mb-sm">Open Positions</div>
+                        <q-list dark separator>
+                            <q-item v-for="pos in positions" :key="pos.symbol">
+                                <q-item-section>
+                                    <q-item-label>{{ pos.symbol }}</q-item-label>
+                                    <q-item-label caption>{{ pos.positionSide }}</q-item-label>
+                                </q-item-section>
+                                <q-item-section side>
+                                    <q-item-label :class="pos.unrealizedProfit >= 0 ? 'price-up' : 'price-down'">
+                                        {{ pos.unrealizedProfit >= 0 ? '+' : '' }}{{ pos.unrealizedProfit?.toFixed(4) || 0 }} USDT
+                                    </q-item-label>
+                                    <q-item-label caption>{{ pos.positionAmt }}</q-item-label>
+                                </q-item-section>
+                            </q-item>
+                        </q-list>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="card-dark">
+                        <div class="text-subtitle1 q-mb-sm">Quick Actions</div>
+                        <div class="row q-gutter-sm">
+                            <q-btn 
+                                color="positive" 
+                                icon="trending_up" 
+                                label="Buy/Long" 
+                                class="col"
+                                @click="openTrade('BUY')"
+                                :disable="!selectedSymbol"
+                            />
+                            <q-btn 
+                                color="negative" 
+                                icon="trending_down" 
+                                label="Sell/Short" 
+                                class="col"
+                                @click="openTrade('SELL')"
+                                :disable="!selectedSymbol"
+                            />
+                        </div>
+                        <div class="row q-gutter-sm q-mt-sm">
+                            <q-btn 
+                                outline
+                                color="primary" 
+                                icon="refresh" 
+                                label="Refresh Data" 
+                                class="col"
+                                @click="refreshData"
+                                :loading="loading"
+                            />
+                            <q-btn 
+                                outline
+                                color="warning" 
+                                icon="settings" 
+                                label="Settings" 
+                                class="col"
+                                @click="showSettings = true"
+                            />
+                        </div>
+                    </div>
+                    
+                    <!-- Account Info -->
+                    <div class="card-dark" v-if="accountInfo">
+                        <div class="text-subtitle1 q-mb-sm">Account</div>
+                        <div class="row q-gutter-sm">
+                            <div class="col-6">
+                                <div class="text-caption">Balance</div>
+                                <div class="text-h6">{{ formatPrice(accountInfo.totalWalletBalance) }} USDT</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-caption">Unrealized PnL</div>
+                                <div class="text-h6" :class="accountInfo.totalUnrealizedProfit >= 0 ? 'price-up' : 'price-down'">
+                                    {{ accountInfo.totalUnrealizedProfit >= 0 ? '+' : '' }}{{ formatPrice(accountInfo.totalUnrealizedProfit) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </q-page>
+            </q-page-container>
+        </q-layout>
+        
+        <!-- Settings Dialog -->
+        <q-dialog v-model="showSettings">
+            <q-card dark style="min-width: 300px">
+                <q-card-section>
+                    <div class="text-h6">Settings</div>
+                </q-card-section>
+                <q-card-section>
+                    <q-input 
+                        v-model="settings.apiKey" 
+                        label="API Key" 
+                        dark 
+                        dense 
+                        outlined
+                        type="password"
+                        class="q-mb-sm"
+                    />
+                    <q-input 
+                        v-model="settings.apiSecret" 
+                        label="API Secret" 
+                        dark 
+                        dense 
+                        outlined
+                        type="password"
+                        class="q-mb-sm"
+                    />
+                    <q-toggle 
+                        v-model="settings.useTestnet" 
+                        label="Use Testnet"
+                        dark
+                    />
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn flat label="Cancel" color="grey" v-close-popup />
+                    <q-btn flat label="Save" color="primary" @click="saveSettings" v-close-popup />
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+        
+        <!-- Trade Dialog -->
+        <q-dialog v-model="showTradeDialog">
+            <q-card dark style="min-width: 300px">
+                <q-card-section>
+                    <div class="text-h6">{{ tradeSide === 'BUY' ? 'Buy/Long' : 'Sell/Short' }}</div>
+                </q-card-section>
+                <q-card-section>
+                    <q-input 
+                        v-model="tradeQuantity" 
+                        label="Quantity" 
+                        dark 
+                        dense 
+                        outlined
+                        type="number"
+                        class="q-mb-sm"
+                    />
+                    <q-select
+                        v-model="tradeType"
+                        :options="['LIMIT', 'MARKET', 'STOP_MARKET', 'TAKE_PROFIT_MARKET']"
+                        label="Order Type"
+                        dark
+                        dense
+                        outlined
+                        class="q-mb-sm"
+                    />
+                    <q-input 
+                        v-if="tradeType !== 'MARKET'"
+                        v-model="tradePrice" 
+                        label="Price" 
+                        dark 
+                        dense 
+                        outlined
+                        type="number"
+                        class="q-mb-sm"
+                    />
+                    <div class="text-caption text-grey">
+                        Symbol: {{ selectedSymbol }}
+                    </div>
+                </q-card-section>
+                <q-card-actions align="right">
+                    <q-btn flat label="Cancel" color="grey" v-close-popup />
+                    <q-btn 
+                        flat 
+                        :label="tradeSide === 'BUY' ? 'Buy' : 'Sell'" 
+                        :color="tradeSide === 'BUY' ? 'positive' : 'negative'"
+                        @click="executeTrade"
+                        v-close-popup
+                    />
+                </q-card-actions>
+            </q-card>
+        </q-dialog>
+        
+        <!-- Loading Overlay -->
+        <div class="loading-overlay" v-if="loading">
+            <q-spinner-gears color="primary" size="50px" />
+        </div>
+    </div>
+    
+    <!-- Vue 3 -->
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.4.0/dist/vue.global.prod.js"></script>
+    
+    <!-- Quasar UMD -->
+    <script src="https://cdn.jsdelivr.net/npm/quasar@2.14.0/dist/quasar.umd.prod.js"></script>
+    
+    <!-- App JS -->
+    <script src="js/interop.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

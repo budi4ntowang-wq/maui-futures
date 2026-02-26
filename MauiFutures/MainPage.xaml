@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiFutures.MainPage"
+             BackgroundColor="{StaticResource PageBackgroundColor}">
+    
+    <Grid RowDefinitions="Auto,*">
+        <Label Grid.Row="0"
+               Text="MauiFutures - Trading Terminal"
+               FontSize="18"
+               FontAttributes="Bold"
+               TextColor="{StaticResource TextColor}"
+               HorizontalOptions="Center"
+               Padding="10"/>
+        
+        <WebView x:Name="HybridWebView"
+                 Grid.Row="1"
+                 Source="index.html"
+                 Navigating="OnWebViewNavigating"
+                 Navigated="OnWebViewNavigated"/>
+    </Grid>
+    
+</ContentPage>
